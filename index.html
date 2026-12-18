@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отгрузка релиза на площадки</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f1115; color: #e6e8eb; padding: 20px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: #8b93a1; font-size: 14px; margin-bottom: 24px; }
+  .card {
+    background: #171a21; border: 1px solid #232733; border-radius: 14px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 14px; color: #9db4ff; text-transform: uppercase; letter-spacing: .5px; }
+  label { display: block; font-size: 13px; color: #aab2c0; margin: 12px 0 6px; }
+  input, select, textarea {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a2f3d;
+    background: #0f1115; color: #e6e8eb; font-size: 15px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #5b7cff; }
+  textarea { min-height: 70px; resize: vertical; }
+  .req { color: #ff6b6b; }
+  .checks { display: flex; gap: 20px; margin-top: 10px; flex-wrap: wrap; }
+  .checks label { display: flex; align-items: center; gap: 8px; margin: 0; color: #e6e8eb; }
+  .checks input { width: auto; }
+  button {
+    width: 100%; padding: 15px; border: none; border-radius: 12px;
+    background: #5b7cff; color: #fff; font-size: 16px; font-weight: 600;
+    cursor: pointer; margin-top: 8px;
+  }
+  button:active { transform: scale(0.99); }
+  .result {
+    display: none; background: #101a14; border: 1px solid #1e3a2a;
+    border-radius: 14px; padding: 18px; margin-top: 16px;
+  }
+  .result h2 { color: #4ade80; font-size: 16px; margin: 0 0 12px; }
+  pre {
+    background: #0b0e13; padding: 14px; border-radius: 10px; overflow-x: auto;
+    font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+    color: #c9d1d9;
+  }
+  .codes { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+  .code-box {
+    flex: 1; min-width: 180px; background: #0b0e13; border: 1px solid #2a2f3d;
+    border-radius: 10px; padding: 12px;
+  }
+  .code-box span { display: block; font-size: 11px; color: #8b93a1; text-transform: uppercase; }
+  .code-box b { font-size: 18px; color: #9db4ff; letter-spacing: 1px; }
+  .actions { display: flex; gap: 10px; margin-top: 12px; }
+  .actions button { margin: 0; padding: 12px; font-size: 14px; }
+  .btn-ghost { background: #232733; }
+  .err { color: #ff6b6b; font-size: 13px; margin-top: 8px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Отгрузка релиза</h1>
+  <div class="sub">Все материалы — ссылками на облачное хранилище. ISRC и UPC генерируются автоматически.</div>
+
+  <form id="form">
+    <div class="card">
+      <h2>1. Общая информация</h2>
+      <label>Название релиза (артист — трек/альбом) <span class="req">*</span></label>
+      <input name="title" required placeholder="Иван Иванов — Новый трек">
+
+      <label>Тип релиза <span class="req">*</span></label>
+      <select name="type" required>
+        <option value="">Выберите...</option>
+        <option>Сингл</option><option>EP</option><option>Альбом</option><option>Сборник</option>
+      </select>
+
+      <label>Дата релиза <span class="req">*</span></label>
+      <input name="date" type="date" required>
+
+      <label>Лейбл / правообладатель</label>
+      <input name="label" placeholder="Название лейбла">
+
+      <label>Контактное лицо (имя, телефон, email) <span class="req">*</span></label>
+      <input name="contact" required placeholder="Иван, +7..., mail@example.com">
+
+      <label>Жанр</label>
+      <input name="genre" placeholder="Pop / Hip-Hop / Rock...">
+
+      <label>Язык релиза</label>
+      <input name="lang" placeholder="Русский / English">
+    </div>
+
+    <div class="card">
+      <h2>2. Аудиоматериалы</h2>
+      <label>Мастер-файл (WAV 24bit/48kHz+) — ссылка <span class="req">*</span></label>
+      <input name="master" type="url" required placeholder="https://drive.google.com/...">
+
+      <label>Альтернативные версии (instrumental, acapella, clean) — ссылки</label>
+      <textarea name="alt"></textarea>
+
+      <label>Предпрослушка (mp3 320) — ссылка</label>
+      <input name="preview" type="url" placeholder="https://...">
+    </div>
+
+    <div class="card">
+      <h2>3. Обложка и визуал</h2>
+      <label>Обложка 3000×3000 px, JPG/PNG, RGB — ссылка <span class="req">*</span></label>
+      <input name="cover" type="url" required placeholder="https://...">
+
+      <label>Обложка без текста — ссылка</label>
+      <input name="cover_clean" type="url" placeholder="https://...">
+
+      <label>Доп. визуал (фото, пресс-фото, обложки соцсетей) — ссылки</label>
+      <textarea name="visual"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>4. Метаданные и тексты</h2>
+      <label>Текст песни / трек-лист — ссылка</label>
+      <input name="lyrics" type="url" placeholder="https://...">
+
+      <label>Авторы и композиторы (ФИО, доли) — ссылка</label>
+      <input name="authors" type="url" placeholder="https://...">
+
+      <label>Описание релиза (биография, история) — ссылка</label>
+      <input name="desc" type="url" placeholder="https://...">
+
+      <label>Промо-текст для площадок (краткое описание)</label>
+      <textarea name="promo"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>5. Права и документы</h2>
+      <label>Договор / соглашение с артистом — ссылка</label>
+      <input name="contract" type="url" placeholder="https://...">
+
+      <label>Подтверждение прав на семплы/биты — ссылка</label>
+      <input name="samples" type="url" placeholder="https://...">
+
+      <label>Лицензия на обложку — ссылка</label>
+      <input name="cover_license" type="url" placeholder="https://...">
+    </div>
+
+    <div class="card">
+      <h2>6. Промо и маркетинг</h2>
+      <label>Ссылки на соцсети артиста</label>
+      <textarea name="socials"></textarea>
+
+      <label>Промо-план / даты анонсов — ссылка</label>
+      <input name="promoplan" type="url" placeholder="https://...">
+
+      <label>Тизер / превью — ссылка</label>
+      <input name="teaser" type="url" placeholder="https://...">
+
+      <label>Хэштеги / упоминания</label>
+      <input name="tags" placeholder="#новыйтрек #music">
+    </div>
+
+    <div class="card">
+      <h2>7. Технические требования</h2>
+      <div class="checks">
+        <label><input type="checkbox" name="need_isrc" checked> Нужен ISRC</label>
+        <label><input type="checkbox" name="need_upc" checked> Нужен UPC</label>
+      </div>
+
+      <label>Ограничения по контенту</label>
+      <select name="explicit">
+        <option>Explicit</option><option>Clean</option><option>Оба</option>
+      </select>
+
+      <label>Доп. пожелания по дистрибуции</label>
+      <textarea name="notes"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>8. Подтверждение</h2>
+      <label style="display:flex;align-items:flex-start;gap:10px;">
+        <input type="checkbox" required style="width:auto;margin-top:3px;">
+        <span>Подтверждаю, что все ссылки доступны и материалы готовы к отгрузке <span class="req">*</span></span>
+      </label>
+      <label>ФИО ответственного <span class="req">*</span></label>
+      <input name="responsible" required placeholder="Иван Иванов">
+    </div>
+
+    <button type="submit">Сформировать заявку</button>
+    <div class="err" id="err">Проверьте обязательные поля и корректность ссылок.</div>
+  </form>
+
+  <div class="result" id="result">
+    <h2>✓ Заявка сформирована</h2>
+    <div class="codes">
+      <div class="code-box"><span>ISRC</span><b id="isrcOut">—</b></div>
+      <div class="code-box"><span>UPC</span><b id="upcOut">—</b></div>
+    </div>
+    <pre id="out"></pre>
+    <div class="actions">
+      <button type="button" class="btn-ghost" id="copyBtn">Скопировать</button>
+      <button type="button" class="btn-ghost" id="dlBtn">Скачать .txt</button>
+      <button type="button" class="btn-ghost" id="resetBtn">Новая заявка</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let seq = Number(localStorage.getItem('release_seq') || 0) + 1;
+
+function pad(n, len){ return String(n).padStart(len, '0'); }
+
+function makeISRC(seq){
+  const year = String(new Date().getFullYear()).slice(-2);
+  return `RU-XXX-${year}-${pad(seq, 5)}`;
+}
+
+function makeUPC(seq){
+  const base = pad(seq, 11);
+  let sum = 0;
+  for (let i = 0; i < 11; i++){
+    sum += Number(base[i]) * (i % 2 === 0 ? 3 : 1);
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return base + check;
+}
+
+document.getElementById('form').addEventListener('submit', function(e){
+  e.preventDefault();
+  const f = e.target;
+  if (!f.checkValidity()){ return; }
+
+  const d = {};
+  new FormData(f).forEach((v, k) => d[k] = v);
+
+  const isrc = makeISRC(seq);
+  const upc  = makeUPC(seq);
+
+  let out = '';
+  out += '=== ЗАЯВКА НА ОТГРУЗКУ РЕЛИЗА ===\n\n';
+  out += 'Название: ' + (d.title || '—') + '\n';
+  out += 'Тип: ' + (d.type || '—') + '\n';
+  out += 'Дата релиза: ' + (d.date || '—') + '\n';
+  out += 'Лейбл: ' + (d.label || '—') + '\n';
+  out += 'Контакт: ' + (d.contact || '—') + '\n';
+  out += 'Жанр: ' + (d.genre || '—') + '\n';
+  out += 'Язык: ' + (d.lang || '—') + '\n\n';
+  out += '--- АУДИО ---\n';
+  out += 'Мастер: ' + (d.master || '—') + '\n';
+  out += 'Альт. версии: ' + (d.alt || '—') + '\n';
+  out += 'Предпрослушка: ' + (d.preview || '—') + '\n\n';
+  out += '--- ОБЛОЖКА ---\n';
+  out += 'Обложка: ' + (d.cover || '—') + '\n';
+  out += 'Без текста: ' + (d.cover_clean || '—') + '\n';
+  out += 'Визуал: ' + (d.visual || '—') + '\n\n';
+  out += '--- МЕТАДАННЫЕ ---\n';
+  out += 'Текст: ' + (d.lyrics || '—') + '\n';
+  out += 'Авторы: ' + (d.authors || '—') + '\n';
+  out += 'Описание: ' + (d.desc || '—') + '\n';
+  out += 'Промо-текст: ' + (d.promo || '—') + '\n\n';
+  out += '--- ПРАВА ---\n';
+  out += 'Договор: ' + (d.contract || '—') + '\n';
+  out += 'Семплы: ' + (d.samples || '—') + '\n';
+  out += 'Лицензия обложки: ' + (d.cover_license || '—') + '\n\n';
+  out += '--- ПРОМО ---\n';
+  out += 'Соцсети: ' + (d.socials || '—') + '\n';
+  out += 'Промо-план: ' + (d.promoplan || '—') + '\n';
+  out += 'Тизер: ' + (d.teaser || '—') + '\n';
+  out += 'Хэштеги: ' + (d.tags || '—') + '\n\n';
+  out += '--- ТЕХ. ТРЕБОВАНИЯ ---\n';
+  out += 'ISRC нужен: ' + (d.need_isrc ? 'да' : 'нет') + '\n';
+  out += 'UPC нужен: ' + (d.need_upc ? 'да' : 'нет') + '\n';
+  out += 'Контент: ' + (d.explicit || '—') + '\n';
+  out += 'Пожелания: ' + (d.notes || '—') + '\n\n';
+  out += '--- КОДЫ ---\n';
+  out += 'ISRC: ' + isrc + '\n';
+  out += 'UPC: ' + upc + '\n\n';
+  out += 'Ответственный: ' + (d.responsible || '—') + '\n';
+  out += 'Дата заполнения: ' + new Date().toLocaleString('ru-RU') + '\n';
+
+  document.getElementById('isrcOut').textContent = isrc;
+  document.getElementById('upcOut').textContent = upc;
+  document.getElementById('out').textContent = out;
+
+  localStorage.setItem('release_seq', String(seq));
+  seq++;
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+});
+
+document.getElementById('copyBtn').onclick = function(){
+  const text = document.getElementById('out').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    this.textContent = 'Скопировано ✓';
+    setTimeout(() => this.textContent = 'Скопировать', 1500);
+  });
+};
+
+document.getElementById('dlBtn').onclick = function(){
+  const text = document.getElementById('out').textContent;
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'release_application.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+document.getElementById('resetBtn').onclick = function(){
+  document.getElementById('form').reset();
+  document.getElementById('result').style.display = 'none';
+  window.scrollTo({top:0, behavior:'smooth'});
+};
+</script>
+</body>
+</html>
